@@ -1,6 +1,6 @@
-// commands/cheatlevels.js - /cheatlevels (admins only)
+// cheatlevels.js - /cheatlevels (admins only)
 const { SlashCommandBuilder, PermissionFlagsBits, MessageFlags } = require('discord.js');
-const { toggleCheat } = require('../levels');
+const { toggleCheat } = require('./levels');
 
 module.exports = {
   data: new SlashCommandBuilder()
