@@ -13,6 +13,8 @@ const client = new Client({
 client.commands = new Collection();
 const cheat = require('./cheatlevels');
 client.commands.set(cheat.data.name, cheat);
+const rank = require('./rank');
+client.commands.set(rank.data.name, rank);
 
 async function registerCommands(guild) {
   try {
