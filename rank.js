@@ -1,4 +1,5 @@
 // rank.js - /rank command: draws a rank card image
+const fs = require('fs');
 const path = require('path');
 const { SlashCommandBuilder, AttachmentBuilder, MessageFlags } = require('discord.js');
 const { createCanvas, loadImage, GlobalFonts } = require('@napi-rs/canvas');
@@ -9,37 +10,53 @@ const HEIGHT = 320;
 const ORANGE = '#FF7A1A';
 const CYAN = '#4DD9E8';
 
-// Put your background image in one of these places
-const BG_PATHS = [
-  path.join(__dirname, 'assets', 'rank-bg.png'),
-  path.join(__dirname, 'rank-bg.png'),
-];
+// Looks for a file in the main folder (or an assets folder if you have one). Case doesn't matter.
+function findFile(regex) {
+  for (const dir of [__dirname, path.join(__dirname, 'assets')]) {
+    try {
+      const found = fs.readdirSync(dir).find((n) => regex.test(n));
+      if (found) return path.join(dir, found);
+    } catch {
+      /* folder doesn't exist, that's fine */
+    }
+  }
+  return null;
+}
 
-// Font files go in the same folder as this file
-try {
-  GlobalFonts.registerFromPath(path.join(__dirname, 'Orbitron-Bold.ttf'), 'Orbitron');
-  GlobalFonts.registerFromPath(path.join(__dirname, 'Orbitron-ExtraBold.ttf'), 'OrbitronExtra');
-} catch (err) {
-  console.error('Font loading error:', err.message);
+// Fonts: Orbitron-Bold.ttf and Orbitron-ExtraBold.ttf next to this file
+for (const [regex, family] of [
+  [/^orbitron-bold\.(ttf|otf)$/i, 'Orbitron'],
+  [/^orbitron-extrabold\.(ttf|otf)$/i, 'OrbitronExtra'],
+]) {
+  const file = findFile(regex);
+  if (!file) {
+    console.error(`[rank] Font for "${family}" NOT FOUND. Files in the bot folder: ${fs.readdirSync(__dirname).join(', ')}`);
+  } else if (!GlobalFonts.registerFromPath(file, family)) {
+    console.error(`[rank] Could not load font file ${path.basename(file)}`);
+  } else {
+    console.log(`[rank] Loaded font ${path.basename(file)}`);
+  }
 }
 
 const bold = (size) => `${size}px Orbitron, sans-serif`;
 const extra = (size) => `${size}px OrbitronExtra, Orbitron, sans-serif`;
 const fmt = (n) => Number(n).toLocaleString('en-US');
 
-let cachedBg; // undefined = not tried yet, null = none found
+// Background image: any file called rank-bg.png (.jpg / .webp also work)
+let cachedBg = null;
 async function getBackground() {
-  if (cachedBg !== undefined) return cachedBg;
-  cachedBg = null;
-  for (const p of BG_PATHS) {
-    try {
-      cachedBg = await loadImage(p);
-      break;
-    } catch {
-      /* try next path */
-    }
+  if (cachedBg) return cachedBg;
+  const file = findFile(/^rank-bg.*\.(png|jpe?g|webp)$/i);
+  if (!file) {
+    console.warn(`[rank] Background NOT FOUND (name it rank-bg.png). Files in the bot folder: ${fs.readdirSync(__dirname).join(', ')}`);
+    return null;
   }
-  if (!cachedBg) console.warn('No rank background found (assets/rank-bg.png). Using a plain one.');
+  try {
+    cachedBg = await loadImage(file);
+    console.log(`[rank] Loaded background ${path.basename(file)}`);
+  } catch (err) {
+    console.error(`[rank] Could not load background ${path.basename(file)}:`, err.message);
+  }
   return cachedBg;
 }
 
@@ -227,4 +244,5 @@ module.exports = {
   },
 
   renderCard, // exported so it can be tested
+  getBackground,
 };
