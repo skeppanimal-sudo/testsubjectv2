@@ -49,6 +49,14 @@ function getStats(guildId, userId) {
   return { ...levelFromTotalXp(total), cheating: false };
 }
 
+// Position on the server leaderboard by total XP (1 = top). null if the user has no XP yet.
+function getRank(guildId, userId) {
+  const guild = data[guildId];
+  if (!guild || guild[userId] === undefined) return null;
+  const sorted = Object.entries(guild).sort((a, b) => b[1] - a[1]);
+  return sorted.findIndex(([id]) => id === userId) + 1;
+}
+
 // Turns cheat mode on/off for a user. Returns true if it is now ON.
 function toggleCheat(guildId, userId) {
   const key = `${guildId}-${userId}`;
@@ -116,4 +124,4 @@ async function addXp(msg) {
   if (after > before) await celebrate(msg, after);
 }
 
-module.exports = { addXp, getStats, toggleCheat, xpForNextLevel };
+module.exports = { addXp, getStats, getRank, toggleCheat, xpForNextLevel };
