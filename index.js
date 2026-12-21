@@ -1,6 +1,4 @@
 require('dotenv').config();
-const fs = require('fs');
-const path = require('path');
 const { Client, GatewayIntentBits, Collection, Events } = require('discord.js');
 
 const client = new Client({
@@ -11,13 +9,10 @@ const client = new Client({
   ],
 });
 
-// Load every file in /commands
+// Load the commands
 client.commands = new Collection();
-const commandFiles = fs.readdirSync(path.join(__dirname, 'commands')).filter((f) => f.endsWith('.js'));
-for (const file of commandFiles) {
-  const command = require(`./commands/${file}`);
-  client.commands.set(command.data.name, command);
-}
+const cheat = require('./cheatlevels');
+client.commands.set(cheat.data.name, cheat);
 
 async function registerCommands(guild) {
   try {
